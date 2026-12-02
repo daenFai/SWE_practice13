@@ -1,7 +1,17 @@
 // Fictional sample data — no real rooms or bookings.
 // Times are stored as minutes-of-day (0–1440).
 
-export const rooms = [
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const item of Object.values(value)) {
+      deepFreeze(item)
+    }
+  }
+  return value
+}
+
+export const rooms = deepFreeze([
   {
     id: 'lib-201',
     name: 'Library Study Room 201',
@@ -56,4 +66,4 @@ export const rooms = [
       { id: 'b9', start: 1020, end: 1080, label: 'Networking Event' }, // 17:00–18:00
     ],
   },
-]
+])
