@@ -25,7 +25,9 @@ const cases = [
   { name: 'Overlap rejected', args: { start: 630, end: 690, bookings: [{ start: 600, end: 660 }] }, bool: false, code: 'OVERLAP' },
   { name: 'Blocked room rejected', args: { start: 660, end: 720, blocked: true, bookings: [] }, bool: false, code: 'ROOM_BLOCKED' },
   { name: 'Exactly 120 min allowed', args: { start: 720, end: 840, bookings: [] }, bool: true, code: 'AVAILABLE' },
-  { name: '121 min rejected', args: { start: 720, end: 841, bookings: [] }, bool: false, code: 'TOO_LONG' },
+  { name: '121 min rejected', args: { start: 720, end: 841, bookings: [] }, bool: false, code: 'TOO_LONG', reason: 'Bookings cannot be longer than 120 minutes.' },
+  { name: 'Zero duration rejected', args: { start: 720, end: 720, bookings: [] }, bool: false, code: 'INVALID_DURATION' },
+  { name: 'Negative duration rejected', args: { start: 750, end: 720, bookings: [] }, bool: false, code: 'INVALID_DURATION' },
   { name: 'Start in past rejected', args: { start: 540, end: 570, bookings: [] }, bool: false, code: 'START_IN_PAST' },
   { name: 'End beyond day rejected', args: { start: 1380, end: 1441, bookings: [] }, bool: false, code: 'END_BEYOND_DAY' },
 ]
@@ -36,6 +38,9 @@ for (const c of cases) {
   assert.equal(bool, c.bool, `${c.name}: canBook returned ${bool}, expected ${c.bool}`)
   assert.equal(structured.code, c.code, `${c.name}: checkAvailability code ${structured.code}, expected ${c.code}`)
   assert.equal(structured.available, c.bool, `${c.name}: structured.available must match canBook boolean`)
+  if (c.reason) {
+    assert.equal(structured.reason, c.reason, `${c.name}: unexpected reason "${structured.reason}"`)
+  }
   console.log(`${c.name}: PASS — canBook=${bool}, code=${structured.code}`)
   passed++
 }

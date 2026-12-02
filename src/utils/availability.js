@@ -1,6 +1,8 @@
 // Availability logic implementing AC1–AC4.
 // All times are minutes-of-day (0–1440).
 
+export const MAX_DURATION_MINUTES = 120
+
 /**
  * @param {object} params
  * @param {number} params.start      candidate start minute-of-day
@@ -52,7 +54,7 @@ export function checkAvailability({ start, end, now, room }) {
   }
 
   // AC2: reject bookings longer than 120 minutes
-  if (duration > 120) {
+  if (duration > MAX_DURATION_MINUTES) {
     return {
       available: false,
       code: 'TOO_LONG',
@@ -61,7 +63,7 @@ export function checkAvailability({ start, end, now, room }) {
   }
 
   // AC3: reject when the selected room is blocked
-  if (room.blocked) {
+  if (room?.blocked) {
     return {
       available: false,
       code: 'ROOM_BLOCKED',
@@ -70,7 +72,8 @@ export function checkAvailability({ start, end, now, room }) {
   }
 
   // AC4: reject overlapping intervals (touching endpoints allowed)
-  const overlap = room.bookings.find((bk) => {
+  const bookings = Array.isArray(room?.bookings) ? room.bookings : []
+  const overlap = bookings.find((bk) => {
     // overlap when start < bk.end AND end > bk.start; touching (==) is allowed
     return start < bk.end && end > bk.start
   })

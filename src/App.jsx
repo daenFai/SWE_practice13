@@ -29,18 +29,28 @@ export default function App() {
   )
 
   const startMin = parseTime(startTime)
-  const endMin = Number.isNaN(startMin) ? NaN : startMin + Number(duration)
+  const durationText = String(duration).trim()
+  const durationNum = durationText === '' ? NaN : Number(durationText)
+  const endMin =
+    Number.isNaN(startMin) || !Number.isFinite(durationNum)
+      ? NaN
+      : startMin + durationNum
 
   // Run the check reactively so the result + timeline update as the user types.
   const result = useMemo(() => {
     if (Number.isNaN(startMin)) {
       return { available: false, code: 'INVALID_TIME', reason: 'Enter a valid start time in HH:MM format.' }
     }
+    if (!Number.isFinite(durationNum)) {
+      return { available: false, code: 'INVALID_DURATION', reason: 'Enter a duration in minutes (1–120).' }
+    }
     return checkAvailability({ start: startMin, end: endMin, now, room: selectedRoom })
-  }, [startMin, endMin, now, selectedRoom])
+  }, [startMin, durationNum, endMin, now, selectedRoom])
+
+  const durationError = result.code === 'TOO_LONG' || result.code === 'INVALID_DURATION'
 
   const candidate =
-    !Number.isNaN(startMin) && endMin > startMin
+    !Number.isNaN(startMin) && !Number.isNaN(endMin) && endMin > startMin
       ? { start: startMin, end: endMin, available: result.available }
       : null
 
@@ -138,7 +148,9 @@ export default function App() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">Duration</label>
+              <label htmlFor="custom-duration" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                Duration (1–120 min)
+              </label>
               <div className="flex gap-2">
                 {durationOptions.map((durationMinutes) => (
                   <button
@@ -146,7 +158,7 @@ export default function App() {
                     type="button"
                     onClick={() => setDuration(durationMinutes)}
                     className={`flex-1 rounded-lg border py-2.5 text-sm font-semibold transition ${
-                      Number(duration) === durationMinutes
+                      durationNum === durationMinutes
                         ? 'border-slate-900 bg-slate-900 text-white'
                         : 'border-slate-300 text-slate-700 hover:border-slate-400'
                     }`}
@@ -154,17 +166,38 @@ export default function App() {
                     {durationMinutes}m
                   </button>
                 ))}
+                <input
+                  id="custom-duration"
+                  type="number"
+                  min="1"
+                  max="120"
+                  step="1"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  aria-label="Duration in minutes"
+                  aria-invalid={durationError}
+                  className={`w-20 rounded-lg border px-2.5 py-2.5 text-center text-sm text-slate-900 outline-none transition focus:ring-2 ${
+                    durationError
+                      ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-900/10'
+                      : 'border-slate-300 focus:border-slate-900 focus:ring-slate-900/10'
+                  }`}
+                />
               </div>
+              {durationError && (
+                <p className="mt-1 text-xs font-medium text-rose-600" role="alert">
+                  {result.reason}
+                </p>
+              )}
             </div>
           </div>
 
           {/* Summary line */}
           <div className="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            {Number.isNaN(startMin) ? (
-              <span>Enter a valid start time to see your slot summary.</span>
+            {Number.isNaN(startMin) || Number.isNaN(endMin) || durationNum <= 0 ? (
+              <span>Enter a valid start time and positive duration to see your slot summary.</span>
             ) : (
               <span>
-                Requested slot: <strong className="text-slate-900">{fmt(startMin)}–{fmt(endMin)}</strong> ({duration} min) on{' '}
+                Requested slot: <strong className="text-slate-900">{fmt(startMin)}–{fmt(endMin)}</strong> ({durationNum} min) on{' '}
                 <strong className="text-slate-900">{selectedRoom.name}</strong>
               </span>
             )}
@@ -182,6 +215,7 @@ export default function App() {
 
           {/* Result panel */}
           <div
+            aria-live="polite"
             className={`mt-6 flex items-start gap-3 rounded-xl border p-4 transition-all ${
               result.available
                 ? 'border-emerald-200 bg-emerald-50'
